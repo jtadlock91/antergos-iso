@@ -10,10 +10,6 @@
     - grub
     - efibootmgr
     - sudo
-    - antergos-release
-    - antergos-next-keyring
-    - antergos-wallpapers
-    - antergos-grub-theme
     - vivaldi
     - mesa
     - mesa-utils
@@ -92,7 +88,7 @@
   description: "System Utilities"
   selected: true
   packages:
-    - antergos-lsb-release
+    - lsb-release
     - nano
     - vi
 

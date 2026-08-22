@@ -25,12 +25,21 @@ cd antergos-iso
 
 export WORKSPACE_DIR="$PWD"
 
-# Override pacman config with our repo (antergos-pkgs)
+# Override pacman config with our repo (jtadlock-pkgs)
 mkdir -p ~/.config/artools/pacman.conf.d
-cp pacman.conf.d/iso-x86_64.conf ~/.config/artools/pacman.conf.d/
+ln -sf "$PWD/pacman.conf.d/iso-x86_64.conf" ~/.config/artools/pacman.conf.d/iso-x86_64.conf
 ```
 
-Without this override, `buildiso` uses `/usr/share/artools/pacman.conf.d/iso-x86_64.conf` (from the artools package), which lacks the `[antergos-pkgs]` repository. The build will then try to fetch our custom packages (branding, Calamares config, wallpapers) from Artix repos and fail.
+Without this override, `buildiso` uses `/usr/share/artools/pacman.conf.d/iso-x86_64.conf` (from the artools package), which lacks the `[jtadlock-pkgs]` repository. The build will then try to fetch distro-tool/Vivaldi from Artix repos and fail.
+
+**Use a symlink here, not a copy.** A plain `cp` leaves a stale, independent
+file behind — future edits to this repo's `pacman.conf.d/iso-x86_64.conf`
+silently stop reaching the actual build, producing confusing failures that
+look like the edit never took. This bit a real build on 2026-08-22, after
+the repo directory was recreated post-disk-wipe and an earlier symlink fix
+didn't carry over. If this repo is ever re-cloned to a new path, re-run the
+`ln -sf` — don't assume `~/.config/artools/pacman.conf.d/` is still wired up
+correctly just because the file exists.
 
 ## Build
 
@@ -88,11 +97,12 @@ sudo -E ./buildiso -p antergos
 
 ### buildiso can't find our custom repo
 
-The pacman config override is missing:
+The pacman config override is missing (or has gone stale — see the symlink
+note above):
 
 ```bash
 mkdir -p ~/.config/artools/pacman.conf.d
-cp pacman.conf.d/iso-x86_64.conf ~/.config/artools/pacman.conf.d/
+ln -sf "$PWD/pacman.conf.d/iso-x86_64.conf" ~/.config/artools/pacman.conf.d/iso-x86_64.conf
 ```
 
 ### Zero-size squashfs (ISO exists but is tiny)

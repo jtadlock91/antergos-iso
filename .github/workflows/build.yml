@@ -34,7 +34,7 @@ jobs:
         pwd
         ls -la
 
-    - name: Override pacman.conf with antergos-pkgs repo
+    - name: Override pacman.conf with jtadlock-pkgs repo
       run: |
         mkdir -p /root/.config/artools/pacman.conf.d
         cp "pacman.conf.d/iso-x86_64.conf" \

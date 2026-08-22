@@ -31,19 +31,11 @@ live-session:
     - wireplumber
 rootfs:
   packages:
-    - antergos-release
-    - antergos-lsb-release
+    - lsb-release
     - qt6-multimedia-ffmpeg
     - falkon
     - calamares
     - python-toml
-    - calamares-branding-antergos-next
-    - antergos-welcome
-    - yay
-    - antergos-next-desktop-settings
-    - pixie-sddm-git
-    - antergos-wallpapers
-    - antergos-grub-theme
     - snapper
     - btrfs-progs
     - cava
@@ -55,9 +47,6 @@ rootfs:
     - noto-fonts-emoji
     - adw-gtk-theme
     - ttf-jetbrains-mono-nerd
-    - kwin-zones
-    - oh-my-posh-bin
-    - pacseek
     # Fixes a real lockout bug: users.conf sets every new user's shell to
     # zsh regardless of which desktop they choose, but zsh was never
     # actually guaranteed to be installed. This applies to every desktop
@@ -108,10 +97,9 @@ livefs:
     - mkinitcpio-nfs-utils
     - squashfs-tools
     - calamares-extensions
-    - antergos-grub-live
+    - artix-grub-live
     - virtualbox-guest-utils
     - broadcom-wl
-    - antergos-grub-theme
     - plasma-meta
     - ark
     - dolphin
@@ -138,7 +126,7 @@ livefs:
     - vulkan-nouveau
   packages-init:
     dinit:
-      - antergos-live-dinit
+      - artix-live-dinit
       - acpid-dinit
       - bluez-dinit
       - cronie-dinit

@@ -48,26 +48,33 @@ Without `-E`, `WORKSPACE_DIR` is stripped and `load_profile()` returns empty `HA
 
 ### Pacman config must be user-overridden
 
-`buildiso` reads from `~/.config/artools/pacman.conf.d/iso-x86_64.conf`. If missing, it falls back to the Artix default at `/usr/share/artools/pacman.conf.d/iso-x86_64.conf` which lacks `[antergos-pkgs]`.
+`buildiso` reads from `~/.config/artools/pacman.conf.d/iso-x86_64.conf`. If missing, it falls back to the Artix default at `/usr/share/artools/pacman.conf.d/iso-x86_64.conf` which lacks `[jtadlock-pkgs]`.
+
+This path **must be a symlink** to this repo's copy, not a `cp`. A plain
+copy goes stale the moment this repo's file is edited again — the build
+keeps reading the old snapshot with no visible error, which cost a real
+confusing debugging round on 2026-08-22 after the repo directory was
+recreated post-disk-wipe and an earlier symlink didn't carry over.
 
 ```bash
 mkdir -p ~/.config/artools/pacman.conf.d
-cp pacman.conf.d/iso-x86_64.conf ~/.config/artools/pacman.conf.d/
+ln -sf "$PWD/pacman.conf.d/iso-x86_64.conf" ~/.config/artools/pacman.conf.d/iso-x86_64.conf
 ```
 
-CI does this automatically.
+CI does this automatically (a fresh checkout each run, so it never hits the stale-copy problem).
 
-### Repo order in iso-x86_64.conf
+### No custom Calamares branding package
 
-`[antergos-pkgs]` must be listed **first** in `iso-x86_64.conf` so custom packages (calamares, branding) take priority over Artix's. If Artix repos are first, our custom packages won't be installed.
-
-### Package order matters in profile.yaml
-
-`basestrap` uses `--overwrite='*'`. The **last** package to claim a file wins. Package order in `profile.yaml` should list `calamares` BEFORE `calamares-branding-antergos-next`, so branding files overwrite Calamares defaults, not the other way around.
-
-### `antergos-release` must be in basestrap.conf operations
-
-The `filesystem` package owns `/usr/lib/os-release` with "Artix Linux". To replace it with "Antergos NeXT", `antergos-release` must be listed in the `operations` list in `iso-profiles/antergos/live-overlay/etc/calamares/modules/basestrap.conf`. This ensures it's installed during bootstrapping with `--overwrite`. If it's missing from operations, the installed system will show "Artix Linux" in `/usr/lib/os-release`.
+`calamares-branding-antergos-next` and `antergos-release` (which used
+`--overwrite='*'` to replace `/usr/lib/os-release`'s "Artix Linux" with
+"Antergos NeXT") were both only ever available from the now-dead
+`antergos-pkgs` repo, and were removed on 2026-08-22 along with the rest of
+Antergos NeXT's branding packages (see git history). `settings.conf` now
+sets `branding: default`, the generic distro-agnostic branding component
+shipped by `calamares-extensions` (already in `livefs.packages`) — no
+custom logo, name, or slideshow. The installed system now shows "Artix
+Linux" in `/usr/lib/os-release`, same as any other Artix install; this is
+intentional, not a regression to fix.
 
 ### Squashfs compression
 
