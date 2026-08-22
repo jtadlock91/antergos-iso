@@ -20,6 +20,7 @@ packages-base:
   - exfat-utils
   - f2fs-tools
   - grub
+  - artix-grub-theme
   - inetutils
   - iptables
   - jfsutils
