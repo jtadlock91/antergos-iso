@@ -6,14 +6,14 @@ nav_order: 11
 
 # Calamares Launcher
 
-The `calamares-next` script (`calamares-next.sh`) handles the installer boot flow. It is installed by the `calamares-branding-antergos-next` package to `/usr/bin/calamares-next`.
+The `calamares-next` script handles the installer boot flow. It ships directly from this repo's `live-overlay` at `/usr/local/bin/calamares-next` — not from a package.
+
+The original version was installed by `calamares-branding-antergos-next`. That package's source (`[antergos-pkgs]`, see `pacman.conf`) became unreachable, and when the package was dropped, nothing replaced the script it shipped — the "Install Antergos NeXT" desktop entry silently called a binary that no longer existed. Current version (as of 2026-08-24) is a minimal from-scratch replacement covering only the functional steps below; the old branded notice/splash screens are not reimplemented.
 
 ## Boot flow
 
-1. **Notice** — displays a YAD information dialog explaining why the offline install mode was removed
-2. **Welcome** — presents a branded splash screen with a single "Install" button
-3. **Configuration** — copies `calamares-online/settings.conf` to `/etc/calamares/settings.conf` after removing any existing file (the removal is necessary to prevent `cp` from following symlinks)
-4. **Launch** — runs `calamares -D8` with the online config; debug output is redirected to a log file at `~/antergos-install.log`
+1. **Configuration** — copies `calamares-online/settings.conf` to `/etc/calamares/settings.conf` after removing any existing file (the removal is necessary to prevent `cp` from following symlinks)
+2. **Launch** — runs `calamares -D8` with the online config; output is piped through `tee` to a log file at `~/antergos-install.log`
 
 ## Desktop entries
 
@@ -50,11 +50,11 @@ Each DE item in `packagechooser_de.conf` includes a `netinstall:` field with its
 
 ## Pacman log capture
 
-During installation, the launcher polls for the existence of a pacman log file within the chroot (at `/tmp/calamares-root-*/var/log/pacman.log`). When detected, a copy is written to `~/pacman-install.log`. No terminal windows are opened to display installation progress.
+Not implemented in the current minimal script. The original `calamares-next.sh` polled for a pacman log inside the chroot and copied it to `~/pacman-install.log`; that behavior was dropped along with the rest of the old script and hasn't been rebuilt. The `~/antergos-install.log` file (Calamares' own `-D8` debug output) is the only install log currently captured.
 
 ## Config switching
 
-`SetConfig()` in `calamares-next.sh`:
+Inline in `calamares-next` (no longer a separate `SetConfig()` function — the current script is flat, not structured into functions):
 
 1. `rm -f` the existing settings file at `/etc/calamares/settings.conf`
 2. `cp` the online settings file to `/etc/calamares/settings.conf`
@@ -75,4 +75,4 @@ Configs live in `live-overlay/etc/calamares/modules/` (overriding the copies ins
 - `grubcfg.conf` — GRUB default configuration (`/etc/default/grub`)
 - `bootloader.conf` — bootloader installation parameters
 
-The remaining module configs (`initcpiocfg.conf`, `initcpio.conf`, `welcome.conf`, `basestrap.conf`, etc.) ship in the `calamares-branding-antergos-next` package under `/etc/calamares/modules/`.
+The remaining module configs (`initcpio.conf`, `welcome.conf`, `basestrap.conf`, `users.conf`, `partition.conf`, etc.) also ship directly via this repo's `live-overlay/etc/calamares/modules/`. None currently depend on `calamares-branding-antergos-next` — that package is removed, and every module config Calamares needs is now self-contained in this repo.

@@ -28,11 +28,15 @@ KDE's SDDM KCM writes a `kde_settings.conf` with `Current=breeze`, and the old `
 
 **Fix**: The installed system uses the **pixie** SDDM theme (`pixie-sddm-git`, Material Design 3). The `antergos-layan-theme` package vendors its own `kde_settings.conf` at `/etc/sddm.conf.d/kde_settings.conf` with `Current=pixie` (plus dinit halt/reboot commands). The live session uses the `breeze` theme for autologin — the pixie theme applies to the installed system after login.
 
-### `/usr/lib/os-release` showing "Artix Linux"
+### OS identity: "Antergos NeXT" on the live session, "Artix Linux" after install
 
-The `filesystem` package from Artix owns `/usr/lib/os-release`. Our `antergos-release` also needs to install there, but it wasn't included in the basestrap operations list.
+As of 2026-08-24, this is a deliberate split, not a bug — worth knowing about since it's asymmetric.
 
-**Fix**: Added `antergos-release` to the `operations` list in `basestrap.conf` so it's installed during bootstrapping with `--overwrite`.
+The **live session** identifies as "Antergos NeXT" via `os-release` files shipped directly in `root-overlay/etc/os-release` (and mirrored in `live-overlay/etc/os-release`) — this is what `branding.desc`'s `productName: "${NAME}"` reads, which is why the Calamares welcome screen correctly says "Antergos NeXT."
+
+The **installed system** does not inherit this. Per `docs/overlays.md`, neither overlay is copied to the Calamares install target — `basestrap` builds it fresh from packages — and `antergos-release` (the package that would set `NAME="Antergos NeXT"` on the target) isn't in `basestrap.conf`'s `operations` list. It was previously, and was deliberately removed: `antergos-release` is itself sourced from `[antergos-pkgs]`, whose GitHub Pages hosting is unreachable (see `pacman.conf` comments), and restoring it would mean self-hosting yet another dead-repo package. The call made was to let the installed system honestly identify as Artix Linux rather than fight for Antergos branding on unmaintained upstream packages — consistent with how Calamares branding, the GRUB theme, and the tiling-WM configs were all handled the same session.
+
+Net effect: the installer welcomes you as Antergos NeXT; the system it hands you afterward calls itself Artix Linux. If that inconsistency ever matters enough to fix, the options are the same as everywhere else this came up — self-host `antergos-release` via `[jtadlock-pkgs]`, or make the live session's `os-release` match by dropping to plain Artix identity there too.
 
 ## Key differences from upstream Calamares
 
@@ -66,9 +70,9 @@ The selector uses `method: netinstall-add` — the chosen DE's package group is 
 | **Cinnamon** | galaxy | Full DE | Traditional layout. GNOME-based |
 | **MATE** | galaxy | Full DE | GNOME 2 continuation. Individual packages; reference copy uses `mate` + `mate-extra` |
 | **LXQt** | galaxy | Full DE | Lightweight Qt desktop. Individual packages; reference copy uses `lxqt` group |
-| **i3** | world | Tiling WM | Keyboard-driven. Individual packages (i3-wm, i3blocks, i3lock, i3status). Requires `antergos-i3-config` for a usable experience |
-| **Sway** | world | Tiling WM | i3-compatible Wayland compositor. Requires `antergos-sway-config` |
-| **Hyprland** | world | Tiling WM | Dynamic Wayland compositor with eye candy. Requires `antergos-hyprland-config` |
+| **i3** | world | Tiling WM | Keyboard-driven. Individual packages (i3-wm, i3blocks, i3lock, i3status). No config package — see note below |
+| **Sway** | world | Tiling WM | i3-compatible Wayland compositor. No config package — see note below |
+| **Hyprland** | world | Tiling WM | Dynamic Wayland compositor with eye candy. No config package — see note below |
 | **COSMIC** | galaxy | Full DE | Rust-based desktop from System76. Alpha quality. Select **greetd** as display manager |
 
 ### Not available
@@ -78,9 +82,9 @@ The selector uses `method: netinstall-add` — the chosen DE's package group is 
 
 ### Tiling WMs and default configs
 
-i3, Sway, and Hyprland are offered as install options but will present a black screen on first boot without a configuration file. Config packages (`antergos-i3-config`, `antergos-sway-config`, `antergos-hyprland-config`) are available from the `[antergos-pkgs]` repository and are automatically included when the corresponding DE is selected.
+i3, Sway, and Hyprland are offered as install options but will present a black screen on first boot with no configuration file. This used to be solved by `antergos-i3-config` / `antergos-sway-config` / `antergos-hyprland-config`, auto-included from `[antergos-pkgs]` — that repo's hosting is unreachable (see the OS identity note above for the same underlying cause), and as of 2026-08-24 these packages were dropped from `packagechooser_de.conf` entirely rather than left as dead references. Selecting one of these three DEs now installs a genuinely bare, unconfigured session — there's no config package left in the netinstall tree to deselect. Users choosing these options are expected to bring their own config, or build one after first login.
 
-If you prefer to supply your own config, you can deselect the config package in the netinstall refinement step.
+The source for the old configs (dark-Antergos-themed) still exists in the `antergos-packages` repo if self-hosting them via `[jtadlock-pkgs]` is ever worth the effort — see the OS identity note above for why that wasn't done here.
 
 ## Display manager selector
 
@@ -96,7 +100,7 @@ The selected DM's group is marked as checked in the netinstall tree automaticall
 
 ## Branding
 
-Custom branding lives in the `calamares-branding-antergos-next` package, installed to `/etc/calamares/branding/default/`. The `componentName` in `branding.desc` must match its directory name — this is enforced by Calamares (see `Branding.cpp`).
+As of 2026-08-24, `branding.desc` ships directly via `live-overlay/usr/share/calamares/branding/default/branding.desc` — not a package. `calamares-branding-antergos-next` (which used to provide it) is removed; without a replacement, Calamares fell back to its own upstream placeholder branding, which visibly read "Welcome to the Fancy GNU/Linux 2023.3 LTS 'Venomous Vole' installer" until this was caught and fixed. The current file keeps Calamares' own default images/slideshow/layout and only overrides the text strings (`productName`, `versionedName`, etc.) to describe this build honestly. The `componentName` in `branding.desc` must match its directory name — this is enforced by Calamares (see `Branding.cpp`).
 
 ## GRUB configuration
 
@@ -154,13 +158,11 @@ The full Calamares sequence is defined in `live-overlay/etc/calamares-online/set
 
 ## Launcher
 
-The `calamares-next` script (`/usr/bin/calamares-next`) handles the installer boot flow:
+The `calamares-next` script (`/usr/local/bin/calamares-next`, shipped via `live-overlay` — not a package, see [Launcher](launcher) for why) handles the installer boot flow:
 
-1. **Notice** — explains why the offline mode was removed
-2. **Welcome** — branded splash with Install button
-3. **Configuration** — copies `calamares-online/settings.conf` to `/etc/calamares/settings.conf`
-4. **Launch** — runs `calamares` with the online config
+1. **Configuration** — copies `calamares-online/settings.conf` to `/etc/calamares/settings.conf`
+2. **Launch** — runs `calamares -D8` with the online config, output piped to `~/antergos-install.log`
 
-During installation, the launcher monitors pacman activity and saves the package installation log to `~/pacman-install.log`. No terminal windows are opened to display progress.
+The original script's branded notice/splash steps and pacman-log-to-`~/pacman-install.log` monitoring are not reimplemented in the current minimal version.
 
 Launched via the desktop entry in the live session: `Exec=sudo -E calamares-next`.
