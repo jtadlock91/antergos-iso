@@ -143,7 +143,7 @@ livefs:
       - userspawn-dinit
       - elogind-dinit
     openrc:
-      - antergos-live-openrc
+      - artix-live-openrc
     runit:
       - artix-live-runit
     s6:
