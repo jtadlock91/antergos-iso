@@ -1,0 +1,33 @@
+#!/bin/bash
+# Antergos NeXT Calamares launcher
+#
+# Minimal replacement for the old calamares-next.sh, which shipped only
+# inside calamares-branding-antergos-next (removed -- that package's source
+# repo is unreachable, see pacman.conf comments on [antergos-pkgs]).
+#
+# Original script also showed a branded notice/welcome splash before this;
+# skipped here since custom branding isn't being maintained going forward.
+# The two steps below are the actual functional requirements: point
+# Calamares at the online (netinstall) config instead of whatever the
+# calamares-extensions package ships by default, then launch with debug
+# output logged for troubleshooting.
+#
+# Must be run as root with environment preserved (sudo -E, not pkexec --
+# pkexec does not work in this live environment, confirmed in prior
+# testing; see calamares.desktop for the same note).
+
+set -eu
+
+CONFIG_SRC="/etc/calamares-online/settings.conf"
+CONFIG_DEST="/etc/calamares/settings.conf"
+LOG="${HOME:-/root}/antergos-install.log"
+
+if [[ ! -f "$CONFIG_SRC" ]]; then
+  echo "calamares-next: cannot find $CONFIG_SRC -- is calamares-extensions installed?" >&2
+  exit 1
+fi
+
+rm -f "$CONFIG_DEST"
+cp "$CONFIG_SRC" "$CONFIG_DEST"
+
+calamares -D8 2>&1 | tee "$LOG"

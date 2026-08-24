@@ -123,6 +123,7 @@ livefs:
     - alsa-firmware
     - alsa-utils
     - spice-vdagent
+    - zenity
     - vulkan-nouveau
   packages-init:
     dinit:
